@@ -17,6 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         module:
+          - gateway
           - services/user-service
           - services/course-service
           - services/enrollment-service
