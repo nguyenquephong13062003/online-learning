@@ -1,0 +1,294 @@
+{
+  "realm": "learning",
+  "displayName": "Học trực tuyến",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "editUsernameAllowed": true,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12)",
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Quản trị viên"
+      },
+      {
+        "name": "INSTRUCTOR",
+        "description": "Giảng viên"
+      },
+      {
+        "name": "STUDENT",
+        "description": "Học viên"
+      },
+      {
+        "name": "SERVICE",
+        "description": "Internal calls between services; never give it to a person"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "students",
+      "realmRoles": [
+        "STUDENT"
+      ]
+    },
+    {
+      "name": "instructors",
+      "realmRoles": [
+        "INSTRUCTOR"
+      ]
+    }
+  ],
+  "defaultGroups": [
+    "/students"
+  ],
+  "clients": [
+    {
+      "clientId": "learning-web",
+      "name": "Browser application",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "learning-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "learning-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "learning-postman",
+      "name": "Password login for Postman and the smoke test; disable it when real people use the system",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "learning-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "learning-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "user-service",
+      "name": "Account management by user-service",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${USER_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "enrollment-service",
+      "name": "Calls from enrollment-service to other services",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${ENROLLMENT_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "learning-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "learning-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "assessment-service",
+      "name": "Calls from assessment-service to other services",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${ASSESSMENT_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "learning-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "learning-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "admin1@learning.example",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin1@learning.example",
+      "firstName": "Phạm Văn",
+      "lastName": "Quản",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-learning",
+        "ADMIN"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "instructor1@learning.example",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "instructor1@learning.example",
+      "firstName": "Trần Thị",
+      "lastName": "Lan",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-learning"
+      ],
+      "groups": [
+        "/instructors"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "instructor2@learning.example",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "instructor2@learning.example",
+      "firstName": "Lê Minh",
+      "lastName": "Đức",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-learning"
+      ],
+      "groups": [
+        "/instructors"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "username": "student1@learning.example",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "student1@learning.example",
+      "firstName": "Nguyễn Văn",
+      "lastName": "An",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-learning"
+      ],
+      "groups": [
+        "/students"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "username": "student2@learning.example",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "student2@learning.example",
+      "firstName": "Võ Thị",
+      "lastName": "Bình",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-learning"
+      ],
+      "groups": [
+        "/students"
+      ]
+    },
+    {
+      "username": "service-account-user-service",
+      "enabled": true,
+      "serviceAccountClientId": "user-service",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-groups"
+        ]
+      }
+    },
+    {
+      "username": "service-account-enrollment-service",
+      "enabled": true,
+      "serviceAccountClientId": "enrollment-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-assessment-service",
+      "enabled": true,
+      "serviceAccountClientId": "assessment-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    }
+  ]
+}
