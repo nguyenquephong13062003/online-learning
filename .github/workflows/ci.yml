@@ -52,7 +52,7 @@ jobs:
           retention-days: 30
 
   project-files:
-    name: Secrets and contracts
+    name: Secrets, contracts and configuration
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -69,6 +69,16 @@ jobs:
         run: |
           pipx install openapi-spec-validator==0.7.2
           openapi-spec-validator contracts/*/openapi.yaml
+      - name: Test the alert rules
+        run: >-
+          docker run --rm -v "$PWD/deploy/prometheus:/rules:ro" --entrypoint promtool
+          prom/prometheus:v3.8.0 test rules /rules/alerts_test.yml
+      - name: Validate the Compose files
+        run: |
+          deploy/scripts/init-env.sh
+          docker compose config --quiet
+      - name: Check the shell scripts
+        run: shellcheck -x -P deploy/scripts deploy/scripts/*.sh
 
   # The one check that branch protection requires, so that new modules never change that setting.
   passed:

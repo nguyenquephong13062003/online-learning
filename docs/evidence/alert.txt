@@ -1,0 +1,11 @@
+# Service ngừng và khôi phục, chạy thật ngày 28/12/2026 (giờ UTC)
+
+$ docker compose stop progress-service
+03:21:18  progress-service dừng
+          gateway trả 503 DEPENDENCY_UNAVAILABLE cho /api/v1/course-progress, các API khác vẫn trả 200
+03:21:27  ServiceDown  progress-service  pending
+03:22:27  ServiceDown  progress-service  firing     (ảnh grafana-alert.png)
+
+$ docker compose up -d progress-service
+03:22:59  progress-service khỏe trở lại
+03:23:15  cảnh báo tự tắt, smoke test đạt 9/9, cả luồng demo-flow.sh chạy đạt
