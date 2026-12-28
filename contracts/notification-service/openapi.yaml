@@ -1,0 +1,357 @@
+openapi: 3.1.0
+info:
+  title: Online Learning notification-service API
+  version: 1.0.0
+  description: Hợp đồng v1
+servers:
+- url: http://localhost:8080
+security:
+- bearerAuth: []
+tags:
+- name: notification
+paths:
+  /api/v1/notifications:
+    get:
+      operationId: listNotifications
+      summary: Thông báo của mình
+      tags:
+      - notification
+      x-api-id: API-038
+      x-requirements:
+      - BR-027
+      - BR-028
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: '-'
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: unread
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+        description: 'Chỉ nhận: createdAt; thêm ,asc hoặc ,desc'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListNotificationResponse'
+              example:
+                data:
+                - id: 0197a1b2-0000-7000-8000-000000000013
+                  type: ASSESSMENT_GRADED
+                  message: Bạn đạt 80 điểm ở khóa Java căn bản
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  courseTitle: Java căn bản
+                  score: 80
+                  passed: true
+                  createdAt: '2026-12-28T03:00:00Z'
+                meta:
+                  page: 0
+                  size: 20
+                  totalElements: 1
+                  totalPages: 1
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/notifications
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/notifications
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/notifications
+                    errorCode: ACCESS_DENIED
+  /api/v1/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Đánh dấu đã đọc (gọi lại vẫn 200)
+      tags:
+      - notification
+      x-api-id: API-039
+      x-requirements:
+      - BR-028
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: '-'
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseNotificationResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000013
+                  type: ASSESSMENT_GRADED
+                  message: Bạn đạt 80 điểm ở khóa Java căn bản
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  courseTitle: Java căn bản
+                  score: 80
+                  passed: true
+                  createdAt: '2026-12-28T03:00:00Z'
+                  readAt: '2026-12-28T03:00:00Z'
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/notifications/0197a1b2-0000-7000-8000-000000000099/read
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/notifications/0197a1b2-0000-7000-8000-000000000099/read
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/notifications/0197a1b2-0000-7000-8000-000000000099/read
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'NOTIFICATION_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                NOTIFICATION_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/notifications/0197a1b2-0000-7000-8000-000000000099/read
+                    errorCode: NOTIFICATION_NOT_FOUND
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    NotificationResponse:
+      type: object
+      required:
+      - id
+      - type
+      - message
+      - courseId
+      - courseTitle
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000013
+        type:
+          type: string
+          description: Client phải xử lý được giá trị chưa biết
+          examples:
+          - ASSESSMENT_GRADED
+          x-known-values:
+          - ASSESSMENT_GRADED
+          - ENROLLED
+          - CANCELLED
+          - COMPLETED
+        message:
+          type: string
+          examples:
+          - Bạn đạt 80 điểm ở khóa Java căn bản
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        courseTitle:
+          type: string
+          examples:
+          - Java căn bản
+        score:
+          type: number
+          description: Chỉ có với ASSESSMENT_GRADED
+          examples:
+          - 80
+        passed:
+          type: boolean
+          description: Chỉ có với ASSESSMENT_GRADED
+          examples:
+          - true
+        readAt:
+          type: string
+          description: Không có khi chưa đọc
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+        createdAt:
+          type: string
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+    ApiResponseListNotificationResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    ApiResponseNotificationResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/NotificationResponse'
+    ProblemDetail:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - errorCode
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errorCode:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    PageMeta:
+      type: object
+      required:
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer

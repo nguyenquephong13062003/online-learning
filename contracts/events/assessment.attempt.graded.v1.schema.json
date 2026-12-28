@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "assessment.attempt.graded.v1",
+  "description": "Một lượt làm bài đã được chấm",
+  "type": "object",
+  "required": [
+    "messageId",
+    "occurredAt",
+    "schemaVersion",
+    "correlationId",
+    "enrollmentId",
+    "attemptId",
+    "assessmentId",
+    "courseId",
+    "courseTitle",
+    "studentId",
+    "attemptNumber",
+    "score",
+    "passed",
+    "submittedAt"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Dùng để bỏ qua sự kiện nhận trùng"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "traceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "enrollmentId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Cũng là Kafka key"
+    },
+    "attemptId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "assessmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "courseId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "courseTitle": {
+      "type": "string"
+    },
+    "studentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "attemptNumber": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "submittedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "examples": [
+    {
+      "messageId": "0197a1b2-0000-7000-8000-000000000090",
+      "occurredAt": "2026-12-28T03:00:00Z",
+      "schemaVersion": 1,
+      "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "correlationId": "demo-1",
+      "enrollmentId": "0197a1b2-0000-7000-8000-000000000007",
+      "attemptId": "0197a1b2-0000-7000-8000-000000000012",
+      "assessmentId": "0197a1b2-0000-7000-8000-000000000008",
+      "courseId": "0197a1b2-0000-7000-8000-000000000001",
+      "courseTitle": "Java căn bản",
+      "studentId": "0197a1b2-0000-7000-8000-000000000005",
+      "attemptNumber": 1,
+      "score": 80,
+      "passed": true,
+      "submittedAt": "2026-12-28T03:00:00Z"
+    }
+  ]
+}

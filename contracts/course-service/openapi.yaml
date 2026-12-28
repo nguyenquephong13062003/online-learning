@@ -1,0 +1,2049 @@
+openapi: 3.1.0
+info:
+  title: Online Learning course-service API
+  version: 1.0.0
+  description: Hợp đồng v1
+servers:
+- url: http://localhost:8080
+security:
+- bearerAuth: []
+tags:
+- name: course
+paths:
+  /api/v1/courses:
+    get:
+      operationId: listCourses
+      summary: Tìm khóa học
+      description: 'Mọi người thấy khóa đã xuất bản. Khóa nháp và lưu trữ: thêm giảng viên của khóa và ADMIN. Khóa lưu trữ:
+        thêm học viên đang ghi danh.'
+      tags:
+      - course
+      x-api-id: API-007
+      x-requirements:
+      - BR-005
+      - BR-007
+      - BR-008
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: ALL
+        STUDENT: ALL
+        SERVICE: '-'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description: Tìm trong tên khóa học
+      - name: instructorId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+        description: Chỉ lọc trong những khóa người gọi được thấy
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+        description: 'Chỉ nhận: publishedAt, title; thêm ,asc hoặc ,desc'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListCourseSummaryResponse'
+              example:
+                data:
+                - id: 0197a1b2-0000-7000-8000-000000000001
+                  title: Java căn bản
+                  instructorId: 0197a1b2-0000-7000-8000-000000000006
+                  instructorName: Trần Thị Lan
+                  status: PUBLISHED
+                  lessonCount: 12
+                  publishedAt: '2026-12-28T03:00:00Z'
+                meta:
+                  page: 0
+                  size: 20
+                  totalElements: 1
+                  totalPages: 1
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/courses
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/courses
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/courses
+                    errorCode: ACCESS_DENIED
+    post:
+      operationId: createCourse
+      summary: Tạo khóa học nháp
+      tags:
+      - course
+      x-api-id: API-009
+      x-requirements:
+      - BR-005
+      - BR-006
+      - BR-008
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCourseRequest'
+            example:
+              title: Java căn bản
+              description: Học Java từ đầu
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCourseResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000001
+                  title: Java căn bản
+                  description: Học Java từ đầu
+                  instructorId: 0197a1b2-0000-7000-8000-000000000006
+                  instructorName: Trần Thị Lan
+                  status: DRAFT
+                  chapters: []
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/courses
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/courses
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/courses
+                    errorCode: ACCESS_DENIED
+  /api/v1/courses/{id}:
+    get:
+      operationId: getCourse
+      summary: Xem khóa học và mục lục
+      description: Phạm vi như listCourses. Vai trò SERVICE dùng để enrollment-service và assessment-service kiểm tra khóa.
+      tags:
+      - course
+      x-api-id: API-008
+      x-requirements:
+      - BR-005
+      - BR-007
+      - BR-008
+      - BR-016
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: ALL
+        STUDENT: ALL
+        SERVICE: ALL
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCourseResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000001
+                  title: Java căn bản
+                  description: Học Java từ đầu
+                  instructorId: 0197a1b2-0000-7000-8000-000000000006
+                  instructorName: Trần Thị Lan
+                  status: PUBLISHED
+                  publishedAt: '2026-12-28T03:00:00Z'
+                  chapters:
+                  - id: 0197a1b2-0000-7000-8000-000000000002
+                    title: 'Chương 1: Làm quen'
+                    sortOrder: 1
+                    lessons:
+                    - id: 0197a1b2-0000-7000-8000-000000000003
+                      title: Cài đặt JDK
+                      sortOrder: 1
+                    version: 0
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'COURSE_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: COURSE_NOT_FOUND
+    put:
+      operationId: updateCourse
+      summary: Sửa tên, mô tả
+      tags:
+      - course
+      x-api-id: API-010
+      x-requirements:
+      - BR-006
+      - BR-007
+      - BR-009
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCourseRequest'
+            example:
+              title: Java căn bản
+              description: Học Java từ đầu
+              version: 0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCourseResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000001
+                  title: Java căn bản
+                  description: Học Java từ đầu
+                  instructorId: 0197a1b2-0000-7000-8000-000000000006
+                  instructorName: Trần Thị Lan
+                  status: PUBLISHED
+                  publishedAt: '2026-12-28T03:00:00Z'
+                  chapters:
+                  - id: 0197a1b2-0000-7000-8000-000000000002
+                    title: 'Chương 1: Làm quen'
+                    sortOrder: 1
+                    lessons:
+                    - id: 0197a1b2-0000-7000-8000-000000000003
+                      title: Cài đặt JDK
+                      sortOrder: 1
+                    version: 0
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'COURSE_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: COURSE_NOT_FOUND
+        '409':
+          description: 'VERSION_CONFLICT: version gửi lên đã cũ; COURSE_STATUS_CONFLICT: Trạng thái khóa học không cho phép'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: version gửi lên đã cũ
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VERSION_CONFLICT
+                COURSE_STATUS_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Trạng thái khóa học không cho phép
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: COURSE_STATUS_CONFLICT
+  /api/v1/courses/{id}/publish:
+    post:
+      operationId: publishCourse
+      summary: Xuất bản khóa học
+      tags:
+      - course
+      x-api-id: API-011
+      x-requirements:
+      - BR-007
+      - BR-008
+      - BR-009
+      - BR-030
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCourseResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000001
+                  title: Java căn bản
+                  description: Học Java từ đầu
+                  instructorId: 0197a1b2-0000-7000-8000-000000000006
+                  instructorName: Trần Thị Lan
+                  status: PUBLISHED
+                  publishedAt: '2026-12-28T03:00:00Z'
+                  chapters:
+                  - id: 0197a1b2-0000-7000-8000-000000000002
+                    title: 'Chương 1: Làm quen'
+                    sortOrder: 1
+                    lessons:
+                    - id: 0197a1b2-0000-7000-8000-000000000003
+                      title: Cài đặt JDK
+                      sortOrder: 1
+                    version: 0
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'COURSE_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: COURSE_NOT_FOUND
+        '409':
+          description: 'COURSE_STATUS_CONFLICT: Trạng thái khóa học không cho phép'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_STATUS_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Trạng thái khóa học không cho phép
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: COURSE_STATUS_CONFLICT
+        '422':
+          description: 'COURSE_EMPTY: Khóa chưa có bài học nào'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_EMPTY:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: Khóa chưa có bài học nào
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: COURSE_EMPTY
+  /api/v1/courses/{id}/archive:
+    post:
+      operationId: archiveCourse
+      summary: Lưu trữ khóa học
+      tags:
+      - course
+      x-api-id: API-012
+      x-requirements:
+      - BR-007
+      - BR-008
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCourseResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000001
+                  title: Java căn bản
+                  description: Học Java từ đầu
+                  instructorId: 0197a1b2-0000-7000-8000-000000000006
+                  instructorName: Trần Thị Lan
+                  status: ARCHIVED
+                  publishedAt: '2026-12-28T03:00:00Z'
+                  chapters:
+                  - id: 0197a1b2-0000-7000-8000-000000000002
+                    title: 'Chương 1: Làm quen'
+                    sortOrder: 1
+                    lessons:
+                    - id: 0197a1b2-0000-7000-8000-000000000003
+                      title: Cài đặt JDK
+                      sortOrder: 1
+                    version: 0
+                  version: 0
+                  archivedAt: '2026-12-28T03:00:00Z'
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/archive
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/archive
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/archive
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'COURSE_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/archive
+                    errorCode: COURSE_NOT_FOUND
+        '409':
+          description: 'COURSE_STATUS_CONFLICT: Trạng thái khóa học không cho phép'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_STATUS_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Trạng thái khóa học không cho phép
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/archive
+                    errorCode: COURSE_STATUS_CONFLICT
+  /api/v1/courses/{id}/chapters:
+    post:
+      operationId: createChapter
+      summary: Thêm chương
+      tags:
+      - course
+      x-api-id: API-013
+      x-requirements:
+      - BR-005
+      - BR-007
+      - BR-009
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChapterRequest'
+            example:
+              title: 'Chương 1: Làm quen'
+              sortOrder: 1
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseChapterResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000002
+                  title: 'Chương 1: Làm quen'
+                  sortOrder: 1
+                  lessons:
+                  - id: 0197a1b2-0000-7000-8000-000000000003
+                    title: Cài đặt JDK
+                    sortOrder: 1
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/chapters
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/chapters
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/chapters
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'COURSE_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/chapters
+                    errorCode: COURSE_NOT_FOUND
+        '409':
+          description: 'COURSE_STRUCTURE_LOCKED: Khóa đã xuất bản, không thêm hoặc xóa chương và bài học'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_STRUCTURE_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Khóa đã xuất bản, không thêm hoặc xóa chương và bài học
+                    instance: /api/v1/courses/0197a1b2-0000-7000-8000-000000000099/chapters
+                    errorCode: COURSE_STRUCTURE_LOCKED
+  /api/v1/chapters/{id}:
+    put:
+      operationId: updateChapter
+      summary: Sửa tên, thứ tự chương
+      tags:
+      - course
+      x-api-id: API-014
+      x-requirements:
+      - BR-005
+      - BR-007
+      - BR-009
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateChapterRequest'
+            example:
+              title: 'Chương 1: Làm quen'
+              sortOrder: 1
+              version: 0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseChapterResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000002
+                  title: 'Chương 1: Làm quen'
+                  sortOrder: 1
+                  lessons:
+                  - id: 0197a1b2-0000-7000-8000-000000000003
+                    title: Cài đặt JDK
+                    sortOrder: 1
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'CHAPTER_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                CHAPTER_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: CHAPTER_NOT_FOUND
+        '409':
+          description: 'VERSION_CONFLICT: version gửi lên đã cũ; COURSE_STATUS_CONFLICT: Trạng thái khóa học không cho phép'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: version gửi lên đã cũ
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VERSION_CONFLICT
+                COURSE_STATUS_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Trạng thái khóa học không cho phép
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: COURSE_STATUS_CONFLICT
+    delete:
+      operationId: deleteChapter
+      summary: Xóa chương không còn bài học
+      tags:
+      - course
+      x-api-id: API-015
+      x-requirements:
+      - BR-005
+      - BR-007
+      - BR-009
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Đã xóa
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'CHAPTER_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                CHAPTER_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: CHAPTER_NOT_FOUND
+        '409':
+          description: 'COURSE_STRUCTURE_LOCKED: Khóa đã xuất bản, không thêm hoặc xóa chương và bài học; CHAPTER_NOT_EMPTY:
+            Chương còn bài học'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_STRUCTURE_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Khóa đã xuất bản, không thêm hoặc xóa chương và bài học
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: COURSE_STRUCTURE_LOCKED
+                CHAPTER_NOT_EMPTY:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Chương còn bài học
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: CHAPTER_NOT_EMPTY
+  /api/v1/chapters/{id}/lessons:
+    post:
+      operationId: createLesson
+      summary: Thêm bài học
+      tags:
+      - course
+      x-api-id: API-016
+      x-requirements:
+      - BR-005
+      - BR-007
+      - BR-009
+      - BR-010
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLessonRequest'
+            example:
+              title: Cài đặt JDK
+              content: Tải JDK 25 và cài đặt.
+              videoUrl: https://example.com/video/1
+              sortOrder: 1
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseLessonResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000003
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  chapterId: 0197a1b2-0000-7000-8000-000000000002
+                  title: Cài đặt JDK
+                  content: Tải JDK 25 và cài đặt.
+                  videoUrl: https://example.com/video/1
+                  sortOrder: 1
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099/lessons
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099/lessons
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099/lessons
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'CHAPTER_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                CHAPTER_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099/lessons
+                    errorCode: CHAPTER_NOT_FOUND
+        '409':
+          description: 'COURSE_STRUCTURE_LOCKED: Khóa đã xuất bản, không thêm hoặc xóa chương và bài học'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_STRUCTURE_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Khóa đã xuất bản, không thêm hoặc xóa chương và bài học
+                    instance: /api/v1/chapters/0197a1b2-0000-7000-8000-000000000099/lessons
+                    errorCode: COURSE_STRUCTURE_LOCKED
+  /api/v1/lessons/{id}:
+    get:
+      operationId: getLesson
+      summary: Xem nội dung bài học
+      description: OWN của STUDENT là khóa đang học hoặc đã hoàn thành. Vừa ghi danh có thể nhận 404 trong khoảng một giây
+        cho tới khi sự kiện được xử lý.
+      tags:
+      - course
+      x-api-id: API-017
+      x-requirements:
+      - BR-010
+      - BR-016
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: OWN
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseLessonResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000003
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  chapterId: 0197a1b2-0000-7000-8000-000000000002
+                  title: Cài đặt JDK
+                  content: Tải JDK 25 và cài đặt.
+                  videoUrl: https://example.com/video/1
+                  sortOrder: 1
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'LESSON_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                LESSON_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: LESSON_NOT_FOUND
+    put:
+      operationId: updateLesson
+      summary: Sửa nội dung bài học
+      tags:
+      - course
+      x-api-id: API-018
+      x-requirements:
+      - BR-007
+      - BR-009
+      - BR-010
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLessonRequest'
+            example:
+              title: Cài đặt JDK
+              content: Tải JDK 25 và cài đặt.
+              videoUrl: https://example.com/video/1
+              sortOrder: 1
+              version: 0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseLessonResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000003
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  chapterId: 0197a1b2-0000-7000-8000-000000000002
+                  title: Cài đặt JDK
+                  content: Tải JDK 25 và cài đặt.
+                  videoUrl: https://example.com/video/1
+                  sortOrder: 1
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'LESSON_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                LESSON_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: LESSON_NOT_FOUND
+        '409':
+          description: 'VERSION_CONFLICT: version gửi lên đã cũ; COURSE_STATUS_CONFLICT: Trạng thái khóa học không cho phép'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: version gửi lên đã cũ
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VERSION_CONFLICT
+                COURSE_STATUS_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Trạng thái khóa học không cho phép
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: COURSE_STATUS_CONFLICT
+    delete:
+      operationId: deleteLesson
+      summary: Xóa bài học khi khóa còn nháp
+      tags:
+      - course
+      x-api-id: API-019
+      x-requirements:
+      - BR-005
+      - BR-007
+      - BR-009
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Đã xóa
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'LESSON_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                LESSON_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: LESSON_NOT_FOUND
+        '409':
+          description: 'COURSE_STRUCTURE_LOCKED: Khóa đã xuất bản, không thêm hoặc xóa chương và bài học'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_STRUCTURE_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Khóa đã xuất bản, không thêm hoặc xóa chương và bài học
+                    instance: /api/v1/lessons/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: COURSE_STRUCTURE_LOCKED
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CreateCourseRequest:
+      type: object
+      required:
+      - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - Java căn bản
+        description:
+          type: string
+          maxLength: 5000
+          examples:
+          - Học Java từ đầu
+    UpdateCourseRequest:
+      type: object
+      required:
+      - title
+      - version
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - Java căn bản
+        description:
+          type: string
+          maxLength: 5000
+          examples:
+          - Học Java từ đầu
+        version:
+          type: integer
+          description: Giá trị version nhận được ở lần xem gần nhất
+          format: int64
+          minimum: 0
+          examples:
+          - 0
+    CreateChapterRequest:
+      type: object
+      required:
+      - title
+      - sortOrder
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - 'Chương 1: Làm quen'
+        sortOrder:
+          type: integer
+          description: Thứ tự hiển thị, số nhỏ đứng trước; trùng nhau thì bản ghi tạo trước đứng trước
+          minimum: 1
+          maximum: 10000
+          examples:
+          - 1
+    UpdateChapterRequest:
+      type: object
+      required:
+      - title
+      - sortOrder
+      - version
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - 'Chương 1: Làm quen'
+        sortOrder:
+          type: integer
+          description: Thứ tự hiển thị, số nhỏ đứng trước; trùng nhau thì bản ghi tạo trước đứng trước
+          minimum: 1
+          maximum: 10000
+          examples:
+          - 1
+        version:
+          type: integer
+          description: Giá trị version nhận được ở lần xem gần nhất
+          format: int64
+          minimum: 0
+          examples:
+          - 0
+    CreateLessonRequest:
+      type: object
+      required:
+      - title
+      - sortOrder
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - Cài đặt JDK
+        content:
+          type: string
+          description: Bắt buộc có content hoặc videoUrl
+          maxLength: 50000
+          examples:
+          - Tải JDK 25 và cài đặt.
+        videoUrl:
+          type: string
+          description: Chỉ nhận link https
+          format: uri
+          pattern: ^https://
+          maxLength: 500
+          examples:
+          - https://example.com/video/1
+        sortOrder:
+          type: integer
+          description: Thứ tự hiển thị, số nhỏ đứng trước; trùng nhau thì bản ghi tạo trước đứng trước
+          minimum: 1
+          maximum: 10000
+          examples:
+          - 1
+    UpdateLessonRequest:
+      type: object
+      required:
+      - title
+      - sortOrder
+      - version
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - Cài đặt JDK
+        content:
+          type: string
+          description: Bắt buộc có content hoặc videoUrl
+          maxLength: 50000
+          examples:
+          - Tải JDK 25 và cài đặt.
+        videoUrl:
+          type: string
+          description: Chỉ nhận link https
+          format: uri
+          pattern: ^https://
+          maxLength: 500
+          examples:
+          - https://example.com/video/1
+        sortOrder:
+          type: integer
+          description: Thứ tự hiển thị, số nhỏ đứng trước; trùng nhau thì bản ghi tạo trước đứng trước
+          minimum: 1
+          maximum: 10000
+          examples:
+          - 1
+        version:
+          type: integer
+          description: Giá trị version nhận được ở lần xem gần nhất
+          format: int64
+          minimum: 0
+          examples:
+          - 0
+    CourseSummaryResponse:
+      type: object
+      required:
+      - id
+      - title
+      - instructorId
+      - instructorName
+      - status
+      - lessonCount
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        title:
+          type: string
+          examples:
+          - Java căn bản
+        instructorId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000006
+        instructorName:
+          type: string
+          examples:
+          - Trần Thị Lan
+        status:
+          type: string
+          description: Client phải xử lý được giá trị chưa biết
+          examples:
+          - PUBLISHED
+          x-known-values:
+          - PUBLISHED
+          - DRAFT
+          - ARCHIVED
+        lessonCount:
+          type: integer
+          examples:
+          - 12
+        publishedAt:
+          type: string
+          description: Không có khi còn nháp
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+    CourseResponse:
+      type: object
+      required:
+      - id
+      - title
+      - instructorId
+      - instructorName
+      - status
+      - chapters
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        title:
+          type: string
+          examples:
+          - Java căn bản
+        description:
+          type: string
+          examples:
+          - Học Java từ đầu
+        instructorId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000006
+        instructorName:
+          type: string
+          examples:
+          - Trần Thị Lan
+        status:
+          type: string
+          description: Client phải xử lý được giá trị chưa biết
+          examples:
+          - PUBLISHED
+          x-known-values:
+          - PUBLISHED
+          - DRAFT
+          - ARCHIVED
+        publishedAt:
+          type: string
+          description: Không có khi còn nháp
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+        archivedAt:
+          type: string
+          description: Chỉ có khi đã lưu trữ
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+        chapters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChapterResponse'
+          description: Mục lục theo thứ tự; không kèm nội dung bài học
+        version:
+          type: integer
+          description: Gửi lại khi sửa; lệch thì trả 409
+          format: int64
+          examples:
+          - 0
+    ChapterResponse:
+      type: object
+      required:
+      - id
+      - title
+      - sortOrder
+      - lessons
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000002
+        title:
+          type: string
+          examples:
+          - 'Chương 1: Làm quen'
+        sortOrder:
+          type: integer
+          examples:
+          - 1
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonSummaryResponse'
+        version:
+          type: integer
+          description: Gửi lại khi sửa; lệch thì trả 409
+          format: int64
+          examples:
+          - 0
+    LessonSummaryResponse:
+      type: object
+      required:
+      - id
+      - title
+      - sortOrder
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000003
+        title:
+          type: string
+          examples:
+          - Cài đặt JDK
+        sortOrder:
+          type: integer
+          examples:
+          - 1
+    LessonResponse:
+      type: object
+      required:
+      - id
+      - courseId
+      - chapterId
+      - title
+      - sortOrder
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000003
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        chapterId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000002
+        title:
+          type: string
+          examples:
+          - Cài đặt JDK
+        content:
+          type: string
+          description: Không có khi bài chỉ gồm video
+          examples:
+          - Tải JDK 25 và cài đặt.
+        videoUrl:
+          type: string
+          description: Không có khi bài chỉ gồm văn bản
+          examples:
+          - https://example.com/video/1
+        sortOrder:
+          type: integer
+          examples:
+          - 1
+        version:
+          type: integer
+          description: Gửi lại khi sửa; lệch thì trả 409
+          format: int64
+          examples:
+          - 0
+    ApiResponseListCourseSummaryResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseSummaryResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    ApiResponseCourseResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/CourseResponse'
+    ApiResponseChapterResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/ChapterResponse'
+    ApiResponseLessonResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/LessonResponse'
+    ProblemDetail:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - errorCode
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errorCode:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    PageMeta:
+      type: object
+      required:
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer

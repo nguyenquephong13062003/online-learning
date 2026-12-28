@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "progress.course-progress.completed.v1",
+  "description": "Học viên đã học hết bài của khóa. Phát một lần cho mỗi ghi danh",
+  "type": "object",
+  "required": [
+    "messageId",
+    "occurredAt",
+    "schemaVersion",
+    "correlationId",
+    "enrollmentId",
+    "courseId",
+    "studentId",
+    "completedAt"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Dùng để bỏ qua sự kiện nhận trùng"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "traceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "enrollmentId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Cũng là Kafka key"
+    },
+    "courseId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "studentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "completedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "examples": [
+    {
+      "messageId": "0197a1b2-0000-7000-8000-000000000090",
+      "occurredAt": "2026-12-28T03:00:00Z",
+      "schemaVersion": 1,
+      "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "correlationId": "demo-1",
+      "enrollmentId": "0197a1b2-0000-7000-8000-000000000007",
+      "courseId": "0197a1b2-0000-7000-8000-000000000001",
+      "studentId": "0197a1b2-0000-7000-8000-000000000005",
+      "completedAt": "2026-12-28T03:00:00Z"
+    }
+  ]
+}

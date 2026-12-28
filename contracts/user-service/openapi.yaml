@@ -1,0 +1,849 @@
+openapi: 3.1.0
+info:
+  title: Online Learning user-service API
+  version: 1.0.0
+  description: Hợp đồng v1
+servers:
+- url: http://localhost:8080
+security:
+- bearerAuth: []
+tags:
+- name: user
+paths:
+  /api/v1/users/me:
+    get:
+      operationId: getMyProfile
+      summary: Xem hồ sơ của mình
+      description: Lần gọi đầu tạo hồ sơ từ token; các lần sau cập nhật họ tên, email nếu token đã đổi.
+      tags:
+      - user
+      x-api-id: API-001
+      x-requirements:
+      - BR-001
+      - BR-003
+      x-permissions:
+        ADMIN: OWN
+        INSTRUCTOR: OWN
+        STUDENT: OWN
+        SERVICE: '-'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserResponse'
+              example:
+                data:
+                  userId: 0197a1b2-0000-7000-8000-000000000006
+                  email: co.lan@example.com
+                  fullName: Trần Thị Lan
+                  role: INSTRUCTOR
+                  status: ACTIVE
+                  createdAt: '2026-12-28T03:00:00Z'
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/users/me
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/users/me
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/users/me
+                    errorCode: ACCESS_DENIED
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      summary: Tìm tài khoản
+      tags:
+      - user
+      x-api-id: API-002
+      x-requirements:
+      - BR-001
+      - BR-004
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: '-'
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description: Tìm trong họ tên và email
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ADMIN
+          - INSTRUCTOR
+          - STUDENT
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+        description: 'Chỉ nhận: createdAt, fullName; thêm ,asc hoặc ,desc'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListUserResponse'
+              example:
+                data:
+                - userId: 0197a1b2-0000-7000-8000-000000000006
+                  email: co.lan@example.com
+                  fullName: Trần Thị Lan
+                  role: INSTRUCTOR
+                  status: ACTIVE
+                  createdAt: '2026-12-28T03:00:00Z'
+                meta:
+                  page: 0
+                  size: 20
+                  totalElements: 1
+                  totalPages: 1
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/users
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/users
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/users
+                    errorCode: ACCESS_DENIED
+    post:
+      operationId: createInstructor
+      summary: Tạo tài khoản giảng viên
+      tags:
+      - user
+      x-api-id: API-004
+      x-requirements:
+      - BR-002
+      - BR-004
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: '-'
+        STUDENT: '-'
+        SERVICE: '-'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            example:
+              email: co.lan@example.com
+              fullName: Trần Thị Lan
+              temporaryPassword: Doi-ngay-lan-dau-1
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserResponse'
+              example:
+                data:
+                  userId: 0197a1b2-0000-7000-8000-000000000006
+                  email: co.lan@example.com
+                  fullName: Trần Thị Lan
+                  role: INSTRUCTOR
+                  status: ACTIVE
+                  createdAt: '2026-12-28T03:00:00Z'
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/users
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/users
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/users
+                    errorCode: ACCESS_DENIED
+        '409':
+          description: 'USER_EMAIL_EXISTS: Email đã có tài khoản'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                USER_EMAIL_EXISTS:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Email đã có tài khoản
+                    instance: /api/v1/users
+                    errorCode: USER_EMAIL_EXISTS
+        '503':
+          description: 'DEPENDENCY_UNAVAILABLE: Service hoặc hệ thống phụ thuộc không phản hồi'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                DEPENDENCY_UNAVAILABLE:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: Service hoặc hệ thống phụ thuộc không phản hồi
+                    instance: /api/v1/users
+                    errorCode: DEPENDENCY_UNAVAILABLE
+  /api/v1/users/{userId}:
+    get:
+      operationId: getUser
+      summary: Xem tài khoản
+      tags:
+      - user
+      x-api-id: API-003
+      x-requirements:
+      - BR-001
+      - BR-004
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: '-'
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserResponse'
+              example:
+                data:
+                  userId: 0197a1b2-0000-7000-8000-000000000006
+                  email: co.lan@example.com
+                  fullName: Trần Thị Lan
+                  role: INSTRUCTOR
+                  status: ACTIVE
+                  createdAt: '2026-12-28T03:00:00Z'
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'USER_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                USER_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: USER_NOT_FOUND
+  /api/v1/users/{userId}/disable:
+    post:
+      operationId: disableUser
+      summary: Khóa tài khoản
+      tags:
+      - user
+      x-api-id: API-005
+      x-requirements:
+      - BR-004
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: '-'
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserResponse'
+              example:
+                data:
+                  userId: 0197a1b2-0000-7000-8000-000000000006
+                  email: co.lan@example.com
+                  fullName: Trần Thị Lan
+                  role: INSTRUCTOR
+                  status: DISABLED
+                  createdAt: '2026-12-28T03:00:00Z'
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/disable
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/disable
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/disable
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'USER_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                USER_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/disable
+                    errorCode: USER_NOT_FOUND
+        '409':
+          description: 'USER_STATUS_CONFLICT: Tài khoản đã ở trạng thái này'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                USER_STATUS_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Tài khoản đã ở trạng thái này
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/disable
+                    errorCode: USER_STATUS_CONFLICT
+        '422':
+          description: 'USER_CANNOT_DISABLE_SELF: Không được tự khóa tài khoản của mình'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                USER_CANNOT_DISABLE_SELF:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: Không được tự khóa tài khoản của mình
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/disable
+                    errorCode: USER_CANNOT_DISABLE_SELF
+        '503':
+          description: 'DEPENDENCY_UNAVAILABLE: Service hoặc hệ thống phụ thuộc không phản hồi'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                DEPENDENCY_UNAVAILABLE:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: Service hoặc hệ thống phụ thuộc không phản hồi
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/disable
+                    errorCode: DEPENDENCY_UNAVAILABLE
+  /api/v1/users/{userId}/enable:
+    post:
+      operationId: enableUser
+      summary: Mở lại tài khoản
+      tags:
+      - user
+      x-api-id: API-006
+      x-requirements:
+      - BR-004
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: '-'
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserResponse'
+              example:
+                data:
+                  userId: 0197a1b2-0000-7000-8000-000000000006
+                  email: co.lan@example.com
+                  fullName: Trần Thị Lan
+                  role: INSTRUCTOR
+                  status: ACTIVE
+                  createdAt: '2026-12-28T03:00:00Z'
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/enable
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/enable
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/enable
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'USER_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                USER_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/enable
+                    errorCode: USER_NOT_FOUND
+        '409':
+          description: 'USER_STATUS_CONFLICT: Tài khoản đã ở trạng thái này'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                USER_STATUS_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Tài khoản đã ở trạng thái này
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/enable
+                    errorCode: USER_STATUS_CONFLICT
+        '503':
+          description: 'DEPENDENCY_UNAVAILABLE: Service hoặc hệ thống phụ thuộc không phản hồi'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                DEPENDENCY_UNAVAILABLE:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: Service hoặc hệ thống phụ thuộc không phản hồi
+                    instance: /api/v1/users/0197a1b2-0000-7000-8000-000000000099/enable
+                    errorCode: DEPENDENCY_UNAVAILABLE
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CreateUserRequest:
+      type: object
+      required:
+      - email
+      - fullName
+      - temporaryPassword
+      properties:
+        email:
+          type: string
+          description: Dùng để đăng nhập, lưu chữ thường
+          format: email
+          maxLength: 254
+          examples:
+          - co.lan@example.com
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - Trần Thị Lan
+        temporaryPassword:
+          type: string
+          description: Mật khẩu tạm. Keycloak bắt đổi ở lần đăng nhập đầu; hệ thống không lưu và không ghi log
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+          examples:
+          - Doi-ngay-lan-dau-1
+    UserResponse:
+      type: object
+      required:
+      - userId
+      - email
+      - fullName
+      - role
+      - status
+      - createdAt
+      properties:
+        userId:
+          type: string
+          description: ID tài khoản Keycloak, cũng là studentId và instructorId ở các service khác
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000006
+        email:
+          type: string
+          examples:
+          - co.lan@example.com
+        fullName:
+          type: string
+          examples:
+          - Trần Thị Lan
+        role:
+          type: string
+          description: Client phải xử lý được giá trị chưa biết
+          examples:
+          - INSTRUCTOR
+          x-known-values:
+          - INSTRUCTOR
+          - ADMIN
+          - STUDENT
+        status:
+          type: string
+          description: Client phải xử lý được giá trị chưa biết
+          examples:
+          - ACTIVE
+          x-known-values:
+          - ACTIVE
+          - DISABLED
+        createdAt:
+          type: string
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+    ApiResponseUserResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/UserResponse'
+    ApiResponseListUserResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    ProblemDetail:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - errorCode
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errorCode:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    PageMeta:
+      type: object
+      required:
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer

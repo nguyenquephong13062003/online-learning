@@ -1,0 +1,6 @@
+# The project is written on Windows and runs on Linux, so files are always checked out with LF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.docx binary

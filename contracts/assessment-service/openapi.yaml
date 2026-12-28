@@ -1,0 +1,2095 @@
+openapi: 3.1.0
+info:
+  title: Online Learning assessment-service API
+  version: 1.0.0
+  description: Hợp đồng v1
+servers:
+- url: http://localhost:8080
+security:
+- bearerAuth: []
+tags:
+- name: assessment
+paths:
+  /api/v1/assessments:
+    post:
+      operationId: createAssessment
+      summary: Tạo bài kiểm tra nháp cho khóa
+      tags:
+      - assessment
+      x-api-id: API-027
+      x-requirements:
+      - BR-007
+      - BR-020
+      - BR-021
+      - BR-022
+      - BR-023
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssessmentRequest'
+            example:
+              courseId: 0197a1b2-0000-7000-8000-000000000001
+              title: Kiểm tra cuối khóa
+              passScore: 70
+              maxAttempts: 3
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAssessmentResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000008
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  title: Kiểm tra cuối khóa
+                  status: DRAFT
+                  passScore: 70
+                  maxAttempts: 3
+                  questions: []
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/assessments
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/assessments
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/assessments
+                    errorCode: ACCESS_DENIED
+        '409':
+          description: 'ASSESSMENT_EXISTS: Khóa đã có bài kiểm tra'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_EXISTS:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Khóa đã có bài kiểm tra
+                    instance: /api/v1/assessments
+                    errorCode: ASSESSMENT_EXISTS
+        '422':
+          description: 'ASSESSMENT_COURSE_INVALID: Khóa không tồn tại, không phải của mình hoặc đã lưu trữ'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_COURSE_INVALID:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: Khóa không tồn tại, không phải của mình hoặc đã lưu trữ
+                    instance: /api/v1/assessments
+                    errorCode: ASSESSMENT_COURSE_INVALID
+        '503':
+          description: 'DEPENDENCY_UNAVAILABLE: Service hoặc hệ thống phụ thuộc không phản hồi'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                DEPENDENCY_UNAVAILABLE:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: Service hoặc hệ thống phụ thuộc không phản hồi
+                    instance: /api/v1/assessments
+                    errorCode: DEPENDENCY_UNAVAILABLE
+    get:
+      operationId: listAssessments
+      summary: Danh sách bài kiểm tra
+      tags:
+      - assessment
+      x-api-id: API-028
+      x-requirements:
+      - BR-007
+      - BR-016
+      - BR-020
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: OWN
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: courseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+        description: 'Chỉ nhận: createdAt, title; thêm ,asc hoặc ,desc'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListAssessmentSummaryResponse'
+              example:
+                data:
+                - id: 0197a1b2-0000-7000-8000-000000000008
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  title: Kiểm tra cuối khóa
+                  status: PUBLISHED
+                  passScore: 70
+                  maxAttempts: 3
+                  questionCount: 10
+                meta:
+                  page: 0
+                  size: 20
+                  totalElements: 1
+                  totalPages: 1
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/assessments
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/assessments
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/assessments
+                    errorCode: ACCESS_DENIED
+  /api/v1/assessments/{id}:
+    get:
+      operationId: getAssessment
+      summary: Xem đề và kết quả của mình
+      description: STUDENT chỉ thấy bài đã mở của khóa đang học hoặc đã hoàn thành, không có đáp án đúng.
+      tags:
+      - assessment
+      x-api-id: API-029
+      x-requirements:
+      - BR-007
+      - BR-016
+      - BR-020
+      - BR-021
+      - BR-022
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: OWN
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAssessmentResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000008
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  title: Kiểm tra cuối khóa
+                  status: PUBLISHED
+                  passScore: 70
+                  maxAttempts: 3
+                  publishedAt: '2026-12-28T03:00:00Z'
+                  questions:
+                  - id: 0197a1b2-0000-7000-8000-000000000009
+                    content: JVM là viết tắt của gì?
+                    sortOrder: 1
+                    options:
+                    - id: 0197a1b2-0000-7000-8000-000000000010
+                      content: Java Virtual Machine
+                    - id: 0197a1b2-0000-7000-8000-000000000011
+                      content: Java Vendor Machine
+                    version: 0
+                  myResult:
+                    attemptsUsed: 1
+                    bestScore: 80
+                    passed: true
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'ASSESSMENT_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ASSESSMENT_NOT_FOUND
+    put:
+      operationId: updateAssessment
+      summary: Sửa tên, mức đạt, số lượt
+      tags:
+      - assessment
+      x-api-id: API-030
+      x-requirements:
+      - BR-007
+      - BR-023
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAssessmentRequest'
+            example:
+              title: Kiểm tra cuối khóa
+              passScore: 70
+              maxAttempts: 3
+              version: 0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAssessmentResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000008
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  title: Kiểm tra cuối khóa
+                  status: DRAFT
+                  passScore: 70
+                  maxAttempts: 3
+                  questions:
+                  - id: 0197a1b2-0000-7000-8000-000000000009
+                    content: JVM là viết tắt của gì?
+                    sortOrder: 1
+                    options:
+                    - id: 0197a1b2-0000-7000-8000-000000000010
+                      content: Java Virtual Machine
+                      correct: true
+                    - id: 0197a1b2-0000-7000-8000-000000000011
+                      content: Java Vendor Machine
+                      correct: false
+                    version: 0
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'ASSESSMENT_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ASSESSMENT_NOT_FOUND
+        '409':
+          description: 'VERSION_CONFLICT: version gửi lên đã cũ; ASSESSMENT_LOCKED: Bài kiểm tra đã mở, không sửa được nữa'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: version gửi lên đã cũ
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VERSION_CONFLICT
+                ASSESSMENT_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Bài kiểm tra đã mở, không sửa được nữa
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ASSESSMENT_LOCKED
+  /api/v1/assessments/{id}/publish:
+    post:
+      operationId: publishAssessment
+      summary: Mở bài kiểm tra
+      tags:
+      - assessment
+      x-api-id: API-031
+      x-requirements:
+      - BR-007
+      - BR-020
+      - BR-023
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAssessmentResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000008
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  title: Kiểm tra cuối khóa
+                  status: PUBLISHED
+                  passScore: 70
+                  maxAttempts: 3
+                  publishedAt: '2026-12-28T03:00:00Z'
+                  questions:
+                  - id: 0197a1b2-0000-7000-8000-000000000009
+                    content: JVM là viết tắt của gì?
+                    sortOrder: 1
+                    options:
+                    - id: 0197a1b2-0000-7000-8000-000000000010
+                      content: Java Virtual Machine
+                      correct: true
+                    - id: 0197a1b2-0000-7000-8000-000000000011
+                      content: Java Vendor Machine
+                      correct: false
+                    version: 0
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'ASSESSMENT_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: ASSESSMENT_NOT_FOUND
+        '409':
+          description: 'ASSESSMENT_LOCKED: Bài kiểm tra đã mở, không sửa được nữa'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Bài kiểm tra đã mở, không sửa được nữa
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: ASSESSMENT_LOCKED
+        '422':
+          description: 'ASSESSMENT_EMPTY: Chưa có câu hỏi nào'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_EMPTY:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: Chưa có câu hỏi nào
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/publish
+                    errorCode: ASSESSMENT_EMPTY
+  /api/v1/assessments/{id}/questions:
+    post:
+      operationId: createQuestion
+      summary: Thêm câu hỏi
+      tags:
+      - assessment
+      x-api-id: API-032
+      x-requirements:
+      - BR-007
+      - BR-020
+      - BR-021
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQuestionRequest'
+            example:
+              content: JVM là viết tắt của gì?
+              sortOrder: 1
+              options:
+              - content: Java Virtual Machine
+                correct: true
+              - content: Java Vendor Machine
+                correct: false
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseQuestionResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000009
+                  content: JVM là viết tắt của gì?
+                  sortOrder: 1
+                  options:
+                  - id: 0197a1b2-0000-7000-8000-000000000010
+                    content: Java Virtual Machine
+                    correct: true
+                  - id: 0197a1b2-0000-7000-8000-000000000011
+                    content: Java Vendor Machine
+                    correct: false
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/questions
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/questions
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/questions
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'ASSESSMENT_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/questions
+                    errorCode: ASSESSMENT_NOT_FOUND
+        '409':
+          description: 'ASSESSMENT_LOCKED: Bài kiểm tra đã mở, không sửa được nữa'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Bài kiểm tra đã mở, không sửa được nữa
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/questions
+                    errorCode: ASSESSMENT_LOCKED
+        '422':
+          description: 'QUESTION_LIMIT_REACHED: Đã đủ 100 câu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                QUESTION_LIMIT_REACHED:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: Đã đủ 100 câu
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/questions
+                    errorCode: QUESTION_LIMIT_REACHED
+  /api/v1/questions/{id}:
+    put:
+      operationId: updateQuestion
+      summary: Sửa câu hỏi và phương án
+      tags:
+      - assessment
+      x-api-id: API-033
+      x-requirements:
+      - BR-007
+      - BR-020
+      - BR-021
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateQuestionRequest'
+            example:
+              content: JVM là viết tắt của gì?
+              sortOrder: 1
+              options:
+              - content: Java Virtual Machine
+                correct: true
+              - content: Java Vendor Machine
+                correct: false
+              version: 0
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseQuestionResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000009
+                  content: JVM là viết tắt của gì?
+                  sortOrder: 1
+                  options:
+                  - id: 0197a1b2-0000-7000-8000-000000000010
+                    content: Java Virtual Machine
+                    correct: true
+                  - id: 0197a1b2-0000-7000-8000-000000000011
+                    content: Java Vendor Machine
+                    correct: false
+                  version: 0
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'QUESTION_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                QUESTION_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: QUESTION_NOT_FOUND
+        '409':
+          description: 'VERSION_CONFLICT: version gửi lên đã cũ; ASSESSMENT_LOCKED: Bài kiểm tra đã mở, không sửa được nữa'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: version gửi lên đã cũ
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VERSION_CONFLICT
+                ASSESSMENT_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Bài kiểm tra đã mở, không sửa được nữa
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ASSESSMENT_LOCKED
+    delete:
+      operationId: deleteQuestion
+      summary: Xóa câu hỏi
+      tags:
+      - assessment
+      x-api-id: API-034
+      x-requirements:
+      - BR-007
+      - BR-020
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: OWN
+        STUDENT: '-'
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Đã xóa
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'QUESTION_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                QUESTION_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: QUESTION_NOT_FOUND
+        '409':
+          description: 'ASSESSMENT_LOCKED: Bài kiểm tra đã mở, không sửa được nữa'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_LOCKED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Bài kiểm tra đã mở, không sửa được nữa
+                    instance: /api/v1/questions/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ASSESSMENT_LOCKED
+  /api/v1/assessments/{id}/attempts:
+    post:
+      operationId: submitAttempt
+      summary: Nộp bài và nhận điểm
+      tags:
+      - assessment
+      x-api-id: API-035
+      x-requirements:
+      - BR-016
+      - BR-021
+      - BR-022
+      - BR-024
+      - BR-025
+      - BR-029
+      - BR-030
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: '-'
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description: Gửi lại cùng key và cùng nội dung thì nhận lại kết quả cũ, không tốn thêm lượt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitAttemptRequest'
+            example:
+              answers:
+              - questionId: 0197a1b2-0000-7000-8000-000000000009
+                optionId: 0197a1b2-0000-7000-8000-000000000010
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAttemptResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000012
+                  assessmentId: 0197a1b2-0000-7000-8000-000000000008
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  studentId: 0197a1b2-0000-7000-8000-000000000005
+                  studentName: Nguyễn Văn An
+                  attemptNumber: 1
+                  score: 80
+                  correctCount: 8
+                  totalQuestions: 10
+                  passScore: 70
+                  passed: true
+                  submittedAt: '2026-12-28T03:00:00Z'
+                  answers:
+                  - questionId: 0197a1b2-0000-7000-8000-000000000009
+                    optionId: 0197a1b2-0000-7000-8000-000000000010
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/attempts
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/attempts
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/attempts
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'ASSESSMENT_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ASSESSMENT_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/attempts
+                    errorCode: ASSESSMENT_NOT_FOUND
+        '409':
+          description: 'IDEMPOTENCY_KEY_REUSED: Cùng key, khác nội dung'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                IDEMPOTENCY_KEY_REUSED:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Cùng key, khác nội dung
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/attempts
+                    errorCode: IDEMPOTENCY_KEY_REUSED
+        '422':
+          description: 'ATTEMPT_ANSWER_INVALID: Câu hỏi hoặc phương án không thuộc bài này; ATTEMPT_LIMIT_REACHED: Đã hết
+            số lượt làm'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ATTEMPT_ANSWER_INVALID:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: Câu hỏi hoặc phương án không thuộc bài này
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/attempts
+                    errorCode: ATTEMPT_ANSWER_INVALID
+                ATTEMPT_LIMIT_REACHED:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: Đã hết số lượt làm
+                    instance: /api/v1/assessments/0197a1b2-0000-7000-8000-000000000099/attempts
+                    errorCode: ATTEMPT_LIMIT_REACHED
+  /api/v1/attempts:
+    get:
+      operationId: listAttempts
+      summary: Danh sách lượt làm bài
+      tags:
+      - assessment
+      x-api-id: API-036
+      x-requirements:
+      - BR-007
+      - BR-020
+      - BR-022
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: OWN
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: assessmentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: courseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: studentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: passed
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+        description: 'Chỉ nhận: submittedAt, score; thêm ,asc hoặc ,desc'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListAttemptSummaryResponse'
+              example:
+                data:
+                - id: 0197a1b2-0000-7000-8000-000000000012
+                  assessmentId: 0197a1b2-0000-7000-8000-000000000008
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  studentId: 0197a1b2-0000-7000-8000-000000000005
+                  studentName: Nguyễn Văn An
+                  attemptNumber: 1
+                  score: 80
+                  correctCount: 8
+                  totalQuestions: 10
+                  passScore: 70
+                  passed: true
+                  submittedAt: '2026-12-28T03:00:00Z'
+                meta:
+                  page: 0
+                  size: 20
+                  totalElements: 1
+                  totalPages: 1
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/attempts
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/attempts
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/attempts
+                    errorCode: ACCESS_DENIED
+  /api/v1/attempts/{id}:
+    get:
+      operationId: getAttempt
+      summary: Xem một lượt làm bài
+      tags:
+      - assessment
+      x-api-id: API-037
+      x-requirements:
+      - BR-007
+      - BR-020
+      - BR-022
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: OWN
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAttemptResponse'
+              example:
+                data:
+                  id: 0197a1b2-0000-7000-8000-000000000012
+                  assessmentId: 0197a1b2-0000-7000-8000-000000000008
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  studentId: 0197a1b2-0000-7000-8000-000000000005
+                  studentName: Nguyễn Văn An
+                  attemptNumber: 1
+                  score: 80
+                  correctCount: 8
+                  totalQuestions: 10
+                  passScore: 70
+                  passed: true
+                  submittedAt: '2026-12-28T03:00:00Z'
+                  answers:
+                  - questionId: 0197a1b2-0000-7000-8000-000000000009
+                    optionId: 0197a1b2-0000-7000-8000-000000000010
+                    correct: true
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/attempts/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/attempts/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/attempts/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'ATTEMPT_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ATTEMPT_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/attempts/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ATTEMPT_NOT_FOUND
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CreateAssessmentRequest:
+      type: object
+      required:
+      - courseId
+      - title
+      properties:
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - Kiểm tra cuối khóa
+        passScore:
+          type: integer
+          description: Điểm đạt, thang 100
+          minimum: 1
+          maximum: 100
+          default: 70
+          examples:
+          - 70
+        maxAttempts:
+          type: integer
+          description: Số lượt làm tối đa
+          minimum: 1
+          maximum: 10
+          default: 3
+          examples:
+          - 3
+    UpdateAssessmentRequest:
+      type: object
+      required:
+      - title
+      - passScore
+      - maxAttempts
+      - version
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples:
+          - Kiểm tra cuối khóa
+        passScore:
+          type: integer
+          minimum: 1
+          maximum: 100
+          examples:
+          - 70
+        maxAttempts:
+          type: integer
+          minimum: 1
+          maximum: 10
+          examples:
+          - 3
+        version:
+          type: integer
+          description: Giá trị version nhận được ở lần xem gần nhất
+          format: int64
+          minimum: 0
+          examples:
+          - 0
+    CreateQuestionRequest:
+      type: object
+      required:
+      - content
+      - sortOrder
+      - options
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          examples:
+          - JVM là viết tắt của gì?
+        sortOrder:
+          type: integer
+          description: Thứ tự hiển thị, số nhỏ đứng trước; trùng nhau thì bản ghi tạo trước đứng trước
+          minimum: 1
+          maximum: 10000
+          examples:
+          - 1
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOptionRequest'
+          description: Có đúng một phương án correct = true
+          minItems: 2
+          maxItems: 6
+    UpdateQuestionRequest:
+      type: object
+      required:
+      - content
+      - sortOrder
+      - options
+      - version
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          examples:
+          - JVM là viết tắt của gì?
+        sortOrder:
+          type: integer
+          description: Thứ tự hiển thị, số nhỏ đứng trước; trùng nhau thì bản ghi tạo trước đứng trước
+          minimum: 1
+          maximum: 10000
+          examples:
+          - 1
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOptionRequest'
+          description: Thay toàn bộ phương án cũ. Có đúng một phương án correct = true
+          minItems: 2
+          maxItems: 6
+        version:
+          type: integer
+          description: Giá trị version nhận được ở lần xem gần nhất
+          format: int64
+          minimum: 0
+          examples:
+          - 0
+    QuestionOptionRequest:
+      type: object
+      required:
+      - content
+      - correct
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          examples:
+          - Java Virtual Machine
+        correct:
+          type: boolean
+          examples:
+          - true
+    SubmitAttemptRequest:
+      type: object
+      required:
+      - answers
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttemptAnswerRequest'
+          description: Mỗi câu tối đa một lần. Câu không có trong danh sách tính là sai
+          minItems: 1
+          maxItems: 100
+    AttemptAnswerRequest:
+      type: object
+      required:
+      - questionId
+      - optionId
+      properties:
+        questionId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000009
+        optionId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000010
+    AssessmentSummaryResponse:
+      type: object
+      required:
+      - id
+      - courseId
+      - title
+      - status
+      - passScore
+      - maxAttempts
+      - questionCount
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000008
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        title:
+          type: string
+          examples:
+          - Kiểm tra cuối khóa
+        status:
+          type: string
+          description: Client phải xử lý được giá trị chưa biết
+          examples:
+          - PUBLISHED
+          x-known-values:
+          - PUBLISHED
+          - DRAFT
+        passScore:
+          type: integer
+          examples:
+          - 70
+        maxAttempts:
+          type: integer
+          examples:
+          - 3
+        questionCount:
+          type: integer
+          examples:
+          - 10
+    AssessmentResponse:
+      type: object
+      required:
+      - id
+      - courseId
+      - title
+      - status
+      - passScore
+      - maxAttempts
+      - questions
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000008
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        title:
+          type: string
+          examples:
+          - Kiểm tra cuối khóa
+        status:
+          type: string
+          description: Client phải xử lý được giá trị chưa biết
+          examples:
+          - PUBLISHED
+          x-known-values:
+          - PUBLISHED
+          - DRAFT
+        passScore:
+          type: integer
+          examples:
+          - 70
+        maxAttempts:
+          type: integer
+          examples:
+          - 3
+        publishedAt:
+          type: string
+          description: Không có khi còn nháp
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionResponse'
+        myResult:
+          $ref: '#/components/schemas/AssessmentResultResponse'
+          description: Chỉ có khi người gọi là STUDENT
+        version:
+          type: integer
+          description: Gửi lại khi sửa; lệch thì trả 409
+          format: int64
+          examples:
+          - 0
+    QuestionResponse:
+      type: object
+      required:
+      - id
+      - content
+      - sortOrder
+      - options
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000009
+        content:
+          type: string
+          examples:
+          - JVM là viết tắt của gì?
+        sortOrder:
+          type: integer
+          examples:
+          - 1
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOptionResponse'
+        version:
+          type: integer
+          description: Gửi lại khi sửa; lệch thì trả 409
+          format: int64
+          examples:
+          - 0
+    QuestionOptionResponse:
+      type: object
+      required:
+      - id
+      - content
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000010
+        content:
+          type: string
+          examples:
+          - Java Virtual Machine
+        correct:
+          type: boolean
+          description: Chỉ trả cho ADMIN và giảng viên của khóa, không bao giờ trả cho STUDENT
+          examples:
+          - true
+    AssessmentResultResponse:
+      type: object
+      required:
+      - attemptsUsed
+      - passed
+      properties:
+        attemptsUsed:
+          type: integer
+          examples:
+          - 1
+        bestScore:
+          type: number
+          description: Không có khi chưa làm lần nào
+          examples:
+          - 80
+        passed:
+          type: boolean
+          examples:
+          - true
+    AttemptSummaryResponse:
+      type: object
+      required:
+      - id
+      - assessmentId
+      - courseId
+      - studentId
+      - studentName
+      - attemptNumber
+      - score
+      - correctCount
+      - totalQuestions
+      - passScore
+      - passed
+      - submittedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000012
+        assessmentId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000008
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        studentId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000005
+        studentName:
+          type: string
+          examples:
+          - Nguyễn Văn An
+        attemptNumber:
+          type: integer
+          examples:
+          - 1
+        score:
+          type: number
+          description: Thang 100, tối đa 2 chữ số thập phân
+          examples:
+          - 80
+        correctCount:
+          type: integer
+          examples:
+          - 8
+        totalQuestions:
+          type: integer
+          examples:
+          - 10
+        passScore:
+          type: integer
+          examples:
+          - 70
+        passed:
+          type: boolean
+          examples:
+          - true
+        submittedAt:
+          type: string
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+    AttemptResponse:
+      type: object
+      required:
+      - id
+      - assessmentId
+      - courseId
+      - studentId
+      - studentName
+      - attemptNumber
+      - score
+      - correctCount
+      - totalQuestions
+      - passScore
+      - passed
+      - submittedAt
+      - answers
+      properties:
+        id:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000012
+        assessmentId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000008
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        studentId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000005
+        studentName:
+          type: string
+          examples:
+          - Nguyễn Văn An
+        attemptNumber:
+          type: integer
+          examples:
+          - 1
+        score:
+          type: number
+          description: Thang 100, tối đa 2 chữ số thập phân
+          examples:
+          - 80
+        correctCount:
+          type: integer
+          examples:
+          - 8
+        totalQuestions:
+          type: integer
+          examples:
+          - 10
+        passScore:
+          type: integer
+          examples:
+          - 70
+        passed:
+          type: boolean
+          examples:
+          - true
+        submittedAt:
+          type: string
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttemptAnswerResponse'
+          description: Các câu đã trả lời
+    AttemptAnswerResponse:
+      type: object
+      required:
+      - questionId
+      - optionId
+      properties:
+        questionId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000009
+        optionId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000010
+        correct:
+          type: boolean
+          description: Chỉ trả cho ADMIN và giảng viên của khóa
+          examples:
+          - true
+    ApiResponseAssessmentResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/AssessmentResponse'
+    ApiResponseListAssessmentSummaryResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssessmentSummaryResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    ApiResponseQuestionResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/QuestionResponse'
+    ApiResponseAttemptResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/AttemptResponse'
+    ApiResponseListAttemptSummaryResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttemptSummaryResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    ProblemDetail:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - errorCode
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errorCode:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    PageMeta:
+      type: object
+      required:
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "course.course.published.v1",
+  "description": "Khóa học đã xuất bản. Danh sách bài học không đổi sau thời điểm này",
+  "type": "object",
+  "required": [
+    "messageId",
+    "occurredAt",
+    "schemaVersion",
+    "correlationId",
+    "courseId",
+    "courseTitle",
+    "instructorId",
+    "lessonIds"
+  ],
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Dùng để bỏ qua sự kiện nhận trùng"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "traceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "courseId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Cũng là Kafka key"
+    },
+    "courseTitle": {
+      "type": "string"
+    },
+    "instructorId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "lessonIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  },
+  "examples": [
+    {
+      "messageId": "0197a1b2-0000-7000-8000-000000000090",
+      "occurredAt": "2026-12-28T03:00:00Z",
+      "schemaVersion": 1,
+      "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "correlationId": "demo-1",
+      "courseId": "0197a1b2-0000-7000-8000-000000000001",
+      "courseTitle": "Java căn bản",
+      "instructorId": "0197a1b2-0000-7000-8000-000000000006",
+      "lessonIds": [
+        "0197a1b2-0000-7000-8000-000000000003",
+        "0197a1b2-0000-7000-8000-000000000004"
+      ]
+    }
+  ]
+}

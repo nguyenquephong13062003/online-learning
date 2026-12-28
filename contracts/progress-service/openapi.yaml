@@ -1,0 +1,552 @@
+openapi: 3.1.0
+info:
+  title: Online Learning progress-service API
+  version: 1.0.0
+  description: Hợp đồng v1
+servers:
+- url: http://localhost:8080
+security:
+- bearerAuth: []
+tags:
+- name: progress
+paths:
+  /api/v1/course-progress:
+    get:
+      operationId: listCourseProgress
+      summary: Danh sách tiến độ
+      tags:
+      - progress
+      x-api-id: API-024
+      x-requirements:
+      - BR-007
+      - BR-017
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: OWN
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: courseId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: studentId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+        description: 'Chỉ nhận: createdAt; thêm ,asc hoặc ,desc'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListCourseProgressSummaryResponse'
+              example:
+                data:
+                - enrollmentId: 0197a1b2-0000-7000-8000-000000000007
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  studentId: 0197a1b2-0000-7000-8000-000000000005
+                  completedLessons: 3
+                  totalLessons: 12
+                  percent: 25
+                meta:
+                  page: 0
+                  size: 20
+                  totalElements: 1
+                  totalPages: 1
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/course-progress
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/course-progress
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/course-progress
+                    errorCode: ACCESS_DENIED
+  /api/v1/course-progress/{enrollmentId}:
+    get:
+      operationId: getCourseProgress
+      summary: Xem tiến độ của một ghi danh
+      tags:
+      - progress
+      x-api-id: API-025
+      x-requirements:
+      - BR-007
+      - BR-017
+      x-permissions:
+        ADMIN: ALL
+        INSTRUCTOR: OWN
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: enrollmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCourseProgressResponse'
+              example:
+                data:
+                  enrollmentId: 0197a1b2-0000-7000-8000-000000000007
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  studentId: 0197a1b2-0000-7000-8000-000000000005
+                  completedLessons: 1
+                  totalLessons: 12
+                  percent: 8
+                  completedLessonIds:
+                  - 0197a1b2-0000-7000-8000-000000000003
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'COURSE_PROGRESS_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_PROGRESS_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099
+                    errorCode: COURSE_PROGRESS_NOT_FOUND
+  /api/v1/course-progress/{enrollmentId}/complete-lesson:
+    post:
+      operationId: completeLesson
+      summary: Đánh dấu hoàn thành bài học (gọi lại vẫn 200)
+      tags:
+      - progress
+      x-api-id: API-026
+      x-requirements:
+      - BR-017
+      - BR-018
+      - BR-019
+      - BR-029
+      x-permissions:
+        ADMIN: '-'
+        INSTRUCTOR: '-'
+        STUDENT: OWN
+        SERVICE: '-'
+      parameters:
+      - name: enrollmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteLessonRequest'
+            example:
+              lessonId: 0197a1b2-0000-7000-8000-000000000003
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCourseProgressResponse'
+              example:
+                data:
+                  enrollmentId: 0197a1b2-0000-7000-8000-000000000007
+                  courseId: 0197a1b2-0000-7000-8000-000000000001
+                  studentId: 0197a1b2-0000-7000-8000-000000000005
+                  completedLessons: 1
+                  totalLessons: 12
+                  percent: 8
+                  completedLessonIds:
+                  - 0197a1b2-0000-7000-8000-000000000003
+        '400':
+          description: 'VALIDATION_FAILED: Dữ liệu sai định dạng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: Dữ liệu sai định dạng
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099/complete-lesson
+                    errorCode: VALIDATION_FAILED
+        '401':
+          description: 'UNAUTHENTICATED: Thiếu token hoặc token sai'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                UNAUTHENTICATED:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: Thiếu token hoặc token sai
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099/complete-lesson
+                    errorCode: UNAUTHENTICATED
+        '403':
+          description: 'ACCESS_DENIED: Vai trò không được dùng'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ACCESS_DENIED:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Vai trò không được dùng
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099/complete-lesson
+                    errorCode: ACCESS_DENIED
+        '404':
+          description: 'COURSE_PROGRESS_NOT_FOUND: Không tồn tại hoặc ngoài phạm vi dữ liệu'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                COURSE_PROGRESS_NOT_FOUND:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: Không tồn tại hoặc ngoài phạm vi dữ liệu
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099/complete-lesson
+                    errorCode: COURSE_PROGRESS_NOT_FOUND
+        '409':
+          description: 'ENROLLMENT_NOT_ACTIVE: Ghi danh đã hủy'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                ENROLLMENT_NOT_ACTIVE:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Ghi danh đã hủy
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099/complete-lesson
+                    errorCode: ENROLLMENT_NOT_ACTIVE
+        '422':
+          description: 'LESSON_NOT_IN_COURSE: Bài học không thuộc khóa này'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                LESSON_NOT_IN_COURSE:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: Bài học không thuộc khóa này
+                    instance: /api/v1/course-progress/0197a1b2-0000-7000-8000-000000000099/complete-lesson
+                    errorCode: LESSON_NOT_IN_COURSE
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CompleteLessonRequest:
+      type: object
+      required:
+      - lessonId
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000003
+    CourseProgressSummaryResponse:
+      type: object
+      required:
+      - enrollmentId
+      - courseId
+      - studentId
+      - completedLessons
+      - totalLessons
+      - percent
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000007
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        studentId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000005
+        completedLessons:
+          type: integer
+          examples:
+          - 3
+        totalLessons:
+          type: integer
+          examples:
+          - 12
+        percent:
+          type: integer
+          description: Làm tròn xuống, nên chỉ bằng 100 khi học hết
+          minimum: 0
+          maximum: 100
+          examples:
+          - 25
+        completedAt:
+          type: string
+          description: Có khi đã học hết bài
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+    CourseProgressResponse:
+      type: object
+      required:
+      - enrollmentId
+      - courseId
+      - studentId
+      - completedLessons
+      - totalLessons
+      - percent
+      - completedLessonIds
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000007
+        courseId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000001
+        studentId:
+          type: string
+          format: uuid
+          examples:
+          - 0197a1b2-0000-7000-8000-000000000005
+        completedLessons:
+          type: integer
+          examples:
+          - 1
+        totalLessons:
+          type: integer
+          examples:
+          - 12
+        percent:
+          type: integer
+          description: Làm tròn xuống, nên chỉ bằng 100 khi học hết
+          minimum: 0
+          maximum: 100
+          examples:
+          - 8
+        completedLessonIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+            examples:
+            - 0197a1b2-0000-7000-8000-000000000003
+        completedAt:
+          type: string
+          description: Có khi đã học hết bài
+          format: date-time
+          examples:
+          - '2026-12-28T03:00:00Z'
+    ApiResponseListCourseProgressSummaryResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseProgressSummaryResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    ApiResponseCourseProgressResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/CourseProgressResponse'
+    ProblemDetail:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - errorCode
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errorCode:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    PageMeta:
+      type: object
+      required:
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
