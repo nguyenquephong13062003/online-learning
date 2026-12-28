@@ -21,7 +21,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Assessment extends BaseEntity {
 
-  public static final int DEFAULT_PASS_SCORE = 70;
+  public static final int DEFAULT_PASS_SCORE = 60;
   public static final int DEFAULT_MAX_ATTEMPTS = 3;
 
   @Column(nullable = false, updatable = false)
