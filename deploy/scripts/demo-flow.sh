@@ -85,6 +85,7 @@ refused "$other_instructor" POST "/courses/$course/archive"
 refused "$student" POST /courses '{"title":"Khóa của học viên"}'
 
 step "Student 1 enrolls; a second enrollment is refused"
+call "$student" GET /users/me | jq -c '.data | {fullName, role}'
 enrollment=$(call "$student" POST /enrollments "{\"courseId\":\"$course\"}" | jq -r .data.id)
 call "$student" GET "/enrollments/$enrollment" | jq -c '.data | {courseTitle, status}'
 refused "$student" POST /enrollments "{\"courseId\":\"$course\"}"
