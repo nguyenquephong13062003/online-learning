@@ -69,13 +69,13 @@ Phiên bản lấy theo dự án library-management, vì bộ này đã chạy C
 | BR-005, 006, 008 Khóa học | courses | course | API-007 đến 012; topic course.published | INSTRUCTOR; lưu trữ thêm ADMIN; xem: tất cả | create_course_tables | CourseControllerIT |
 | BR-005, 009, 010 Chương, bài học | chapters, lessons | course | API-013 đến 019 | INSTRUCTOR; xem bài: ADMIN, INSTRUCTOR, STUDENT của khóa | create_course_tables | ChapterControllerIT, LessonControllerIT |
 | BR-007 Chỉ quản lý khóa của mình | instructor_id | course, enrollment, progress, assessment | Mọi endpoint của INSTRUCTOR | INSTRUCTOR | theo từng service | Test giảng viên khác nhận 404 ở mỗi service |
-| BR-011 đến 015 Ghi danh, hủy | enrollments | enrollment | API-020 đến 023; topic status-changed | STUDENT; xem: tất cả theo phạm vi | create_enrollments_table | EnrollmentControllerIT, EnrollmentConcurrencyIT |
-| BR-016 Quyền xem bài và đề | enrollment_snapshots | course, assessment | API-017, 028, 029; topic status-changed | STUDENT của khóa | theo từng service | LessonAccessIT, AssessmentAccessIT |
+| BR-011 đến 015 Ghi danh, hủy | enrollments | enrollment | API-020 đến 023; topic status-changed | STUDENT; xem: tất cả theo phạm vi | create_enrollment_tables | EnrollmentControllerIT, EnrollmentConcurrencyIT |
+| BR-016 Quyền xem bài và đề | enrollment_snapshots | course, assessment | API-017, 028, 029; topic status-changed | STUDENT của khóa | theo từng service | LessonAccessIT, AssessmentControllerIT |
 | BR-017 đến 019 Tiến độ | course_progress, lesson_completions, course_lessons | progress | API-024 đến 026; topic course-progress.completed | STUDENT; xem: tất cả theo phạm vi | create_progress_tables | CourseProgressControllerIT, LessonCompletionConcurrencyIT |
 | BR-020, 021, 023 Bài kiểm tra | assessments, questions, question_options | assessment | API-027 đến 034 | INSTRUCTOR; xem: tất cả theo phạm vi | create_assessment_tables | AssessmentControllerIT, QuestionControllerIT |
 | BR-022, 024, 025 Làm bài, chấm điểm | attempts, attempt_answers | assessment | API-035 đến 037; topic attempt.graded | STUDENT; xem: tất cả theo phạm vi | create_assessment_tables | AttemptControllerIT, AttemptConcurrencyIT |
-| BR-026 Hoàn thành khóa | enrollments | enrollment | Topic course-progress.completed, attempt.graded | - | create_enrollments_table | EnrollmentCompletionIT |
-| BR-027, 028 Thông báo | notifications | notification | API-038, 039; topic status-changed, attempt.graded | STUDENT | create_notifications_table | NotificationIT |
+| BR-026 Hoàn thành khóa | enrollments | enrollment | Topic course-progress.completed, attempt.graded | - | create_enrollment_tables | EnrollmentCompletionIT |
+| BR-027, 028 Thông báo | notifications | notification | API-038, 039; topic status-changed, attempt.graded | STUDENT | create_notification_tables | NotificationControllerIT, LearningEventConsumerIT |
 | BR-002 Vai trò | users.role | tất cả | Keycloak realm | tất cả | - | Test 401, 403 ở mỗi endpoint |
 | BR-029 Idempotent | attempts, processed_messages | tất cả trừ user | API-020, 026, 035, mọi topic | - | theo từng service | Test gửi lặp và nhận trùng ở từng service |
 | BR-030 Database riêng, message broker | outbox_events, processed_messages | tất cả trừ user | Job gửi outbox | - | theo từng service | OutboxPublisherIT |
