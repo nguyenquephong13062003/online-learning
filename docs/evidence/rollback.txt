@@ -1,0 +1,35 @@
+Thử deploy, bản lỗi và rollback, chạy thật ngày 28/12/2026 (giờ UTC)
+Môi trường: Docker Compose trên một máy Linux dùng để phát triển, image build tại chỗ (SKIP_PULL=true).
+Chưa chạy trên server triển khai và chưa tải image từ GHCR.
+
+1) Deploy bản tốt
+$ deploy/scripts/deploy.sh b72f719623a76f374bf374e93727f9add68febc6
+exit code 0, khoảng 44 giây
+
+2) Deploy bản lỗi: assessment-service của bản này không khởi động được
+$ deploy/scripts/deploy.sh 1902e3d6fc4e78a0bcc50ba12b882769afbf4a8c
+container learning-assessment-service-1 is unhealthy
+FAILED, tự quay về bản trước, rồi chạy lại smoke test:
+ok    login
+ok    /api/v1/courses -> 401
+ok    /api/v1/users/me?size=1 -> 200
+ok    /api/v1/courses?size=1 -> 200
+ok    /api/v1/enrollments?size=1 -> 200
+ok    /api/v1/course-progress?size=1 -> 200
+ok    /api/v1/assessments?size=1 -> 200
+ok    /api/v1/attempts?size=1 -> 200
+ok    /api/v1/notifications?size=1 -> 200
+exit code 1, nên pipeline báo đỏ dù hệ thống đã khỏe lại
+
+Trong lúc đổi bản, gateway không trả lời (đã đo ở giây thứ 20). Từ lúc phát hiện lỗi tới khi khỏe lại mất 59 giây.
+Đây là giới hạn của cách triển khai trên một server: container cũ được thay chứ không chạy song song.
+
+3) Quay về bản trước đó bằng tay
+$ deploy/scripts/rollback.sh
+exit code 0
+
+$ cat deploy/history.log
+2026-12-28T03:26:05Z deployed learning b72f719623a76f374bf374e93727f9add68febc6 (before: learning dev)
+2026-12-28T03:26:19Z FAILED learning 1902e3d6fc4e78a0bcc50ba12b882769afbf4a8c, going back to learning b72f719623a76f374bf374e93727f9add68febc6
+2026-12-28T03:27:18Z rolled back to learning b72f719623a76f374bf374e93727f9add68febc6
+2026-12-28T03:29:51Z deployed learning dev (before: learning b72f719623a76f374bf374e93727f9add68febc6)
