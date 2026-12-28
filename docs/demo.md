@@ -38,6 +38,7 @@ Trên server, dùng workflow **Rollback** với SHA của bản muốn quay về
 ## Bằng chứng đã chạy ngày 28/12/2026
 
 - [Kết quả test](evidence/test-report.md)
+- [CI/CD: test hỏng bị chặn, merge thì đẩy image](evidence/ci-cd.md)
 - [Kết quả quét image và secret](evidence/security-scan.md)
 - [Service ngừng, cảnh báo và khôi phục](evidence/alert.txt)
 - [Deploy hỏng và tự rollback](evidence/rollback.txt)
